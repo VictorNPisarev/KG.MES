@@ -29,6 +29,7 @@ public enum OrderIcon
 	[IconClass("bi bi-check-all", "text-success me-1", "Участок завершил работы", forvard:false)]
 	WorkplaceComplete,
 
-	[IconClass("bi bi-rulers", "order-icon-lumber-calculation", "Включён в задание на брус")]
+	//[IconClass("bi bi-rulers", "order-icon-lumber-calculation", "Включён в задание на брус")]
+	[IconClass("order-icon-lumber-calculation", "order-icon-lumber-calculation", "Включён в задание на брус")]
 	LumberCalculation
 }
