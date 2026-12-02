@@ -11,6 +11,7 @@ using KG.MES.Shared.Common.Extensions;
 using KG.MES.Shared.Model.Enums;
 using KG.MES.Server.Hubs;
 using KG.MES.Server.Services.Interfaces;
+using Microsoft.VisualBasic;
 
 namespace KG.MES.Server.Services;
 
@@ -242,8 +243,9 @@ public partial class OrderService : IOrderService
 						.Any(f => f.OrderId == o.Id && f.UserId == currentUserId)
 					: false,
 				IsCompletedOnCurrentWorkplace = o.IsCompletedOnCurrentWorkplace,
-				IsLumberCalculationGenerated = context.LumberCalculationItemOrders
-					.Any(x => x.OrderId == o.Id)
+				IsLumberCalculationGenerated = o.IsLumberCalculationGenerated
+				//IsLumberCalculationGenerated = context.LumberCalculationItemOrders
+				//	.Any(x => x.OrderId == o.Id)
 			})
 			.ToListAsync();
 
@@ -605,7 +607,9 @@ public partial class OrderService : IOrderService
 					CurrentStatus = x.w.Name,
 					Machine = x.po.Machine,
 					RtmDate = x.o.RtmDate,
-					IsCompletedOnCurrentWorkplace = x.w.IsWorkplace && fp != null && fp.Status == "completed"
+					IsCompletedOnCurrentWorkplace = x.w.IsWorkplace && fp != null && fp.Status == "completed",
+					IsLumberCalculationGenerated = x.w.Code == WorkplaceCodes.None && context.LumberCalculationItemOrders
+					.Any(c => c.OrderId == x.o.Id)
 				});
 	}
 
