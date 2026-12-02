@@ -11,13 +11,27 @@
 				<h2 class="display-6 mb-1">
 					<i class="bi bi-rulers"></i> Расчёт заготовки бруса (Klaes)
 				</h2>
-				<p class="text-muted mb-0">
+				@*<p class="text-muted mb-0">
 					Загрузите один или несколько файлов .xls — заказы с одинаковым номером перезаписываются
 					автоматически
-				</p>
+				</p>*@
 			</div>
+			<div class="d-flex flex-wrap gap-2 align-items-end">
+				<div>
+					<label class="form-label small text-muted mb-0">Период с</label>
+					<input type="date" class="form-control form-control-sm" @bind="productionPeriodStart"
+						disabled="@isSaving" />
+				</div>
+				<div>
+					<label class="form-label small text-muted mb-0">по</label>
+					<input type="date" class="form-control form-control-sm" @bind="productionPeriodEnd"
+						disabled="@isSaving" />
+				</div>
 
-			<div class="d-flex flex-wrap gap-2">
+				<NavLink href="lumber-calculations" class="btn btn-outline-secondary">
+					<i class="bi bi-list-ul me-1"></i> Список заданий
+				</NavLink>
+
 				<button class="btn btn-primary" @onclick="TriggerFileInput" disabled="@isLoading">
 					@if (isLoading)
 					{
@@ -35,7 +49,19 @@
 
 				@if (StateService.HasOrders)
 				{
-					<button class="btn btn-outline-danger" @onclick="ClearAll" disabled="@isLoading">
+					<button class="btn btn-success" @onclick="SaveCalculation" disabled="@(isSaving || isLoading)">
+						@if (isSaving)
+						{
+							<span class="spinner-border spinner-border-sm me-2" role="status"></span>
+						}
+						else
+						{
+							<i class="bi bi-save me-1"></i>
+						}
+						Сохранить задание
+					</button>
+
+					<button class="btn btn-outline-danger" @onclick="ClearAll" disabled="@(isLoading || isSaving)">
 						<i class="bi bi-trash me-1"></i> Очистить расчёт
 					</button>
 				}

@@ -73,10 +73,11 @@ public class LumberImportStateService
 			{
 				var first = g.First();
 				var GlazingBeadsuffix = g.Key.HasGlazingBead ? "со штапиком" : string.Empty;
+				var CornerCenter = first.Name.ToLower().Contains("угловой") ? "УГЛОВОЙ ЦЕНТР" : string.Empty;
 
 				return new LumberSummaryItem
 				{
-					Name = $"{g.Key.Thickness}x{g.Key.Width} {GlazingBeadsuffix}",
+					Name = $"{g.Key.Thickness}x{g.Key.Width} {GlazingBeadsuffix} {CornerCenter}",
 					Thickness = g.Key.Thickness,
 					Width = g.Key.Width,
 					HasGlazingBead = g.Key.HasGlazingBead,

@@ -1,5 +1,7 @@
 using KG.MES.Main.Models;
 using KG.MES.Main.Services;
+using KG.MES.Shared.Models.Dto;
+using KG.MES.Shared.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
@@ -10,6 +12,7 @@ namespace KG.MES.Main.Pages;
 [Authorize(Roles = "Admin")]
 public partial class LumberCalculation
 {
+	[Inject] private ProductionApiService ApiService { get; set; } = null!;
 	[Inject] private KlaesXlsParserService ParserService { get; set; } = null!;
 	[Inject] private LumberImportStateService StateService { get; set; } = null!;
 	[Inject] private IJSRuntime JSRuntime { get; set; } = null!;
@@ -20,6 +23,10 @@ public partial class LumberCalculation
 	private string StatusMessage { get; set; } = string.Empty;
 	private string AlertClass { get; set; } = "alert-info";
 	private List<string> Errors { get; } = [];
+	private DateTime? productionPeriodStart;
+	private DateTime? productionPeriodEnd;
+	private bool isSaving = false;
+
 	private List<LumberSummaryGroup> LumberSummaryGroups => StateService.GetLumberSummaryGrouped();
 	private List<LumberSummaryGroup> BeadSummaryGroups => StateService.GetGlazingBeadSummaryGrouped();
 
@@ -111,5 +118,93 @@ public partial class LumberCalculation
 		StateService.Clear();
 		Errors.Clear();
 		StatusMessage = string.Empty;
+	}
+
+	private async Task SaveCalculation()
+	{
+		Errors.Clear();
+		StatusMessage = string.Empty;
+
+		var lumberItems = SummaryItems;
+		var beadItems = BeadRows;
+
+		if (lumberItems.Count == 0 && beadItems.Count == 0)
+		{
+			StatusMessage = "Нет данных для сохранения — загрузите файлы и убедитесь, что в них есть брус или штапики.";
+			AlertClass = "alert-warning";
+			return;
+		}
+
+		isSaving = true;
+		StateHasChanged();
+
+		try
+		{
+			var request = new CreateLumberCalculationRequestDto
+			{
+				ProductionPeriodStart = productionPeriodStart,
+				ProductionPeriodEnd = productionPeriodEnd,
+				Items = []
+			};
+
+			// Брус
+			foreach (var item in lumberItems)
+			{
+				request.Items.Add(new CreateLumberCalculationItemDto
+				{
+					SectionType = "Lumber",
+					Name = item.Name,
+					Thickness = item.Thickness,
+					Width = item.Width,
+					HasGlazingBead = item.HasGlazingBead,
+					WoodType = item.WoodType,
+					IsSolidLamella = item.IsSolidLamella,
+					TotalQuantity = item.TotalQuantity,
+					Unit = item.Unit,
+					OrderNumbers = item.SourceOrders.ToList()
+				});
+			}
+
+			// Штапики
+			foreach (var item in beadItems)
+			{
+				request.Items.Add(new CreateLumberCalculationItemDto
+				{
+					SectionType = "GlazingBead",
+					Name = item.Name,
+					Thickness = item.Thickness,
+					Width = item.Width,
+					HasGlazingBead = false,
+					WoodType = item.WoodType,
+					IsSolidLamella = item.IsSolidLamella,
+					TotalQuantity = item.TotalQuantity,
+					Unit = item.Unit,
+					OrderNumbers = item.SourceOrders.ToList()
+				});
+			}
+
+			var result = await ApiService.CreateLumberCalculationAsync(request);
+
+			if (result == null)
+			{
+				StatusMessage = "Не удалось сохранить задание. Проверьте соединение и права доступа.";
+				AlertClass = "alert-danger";
+				return;
+			}
+
+			StatusMessage = $"Задание сохранено (позиций: {result.Items.Count}).";
+			AlertClass = "alert-success";
+		}
+		catch (Exception ex)
+		{
+			Logger.LogError(ex, "Ошибка сохранения задания на брус");
+			StatusMessage = $"Ошибка: {ex.Message}";
+			AlertClass = "alert-danger";
+		}
+		finally
+		{
+			isSaving = false;
+			StateHasChanged();
+		}
 	}
 }
